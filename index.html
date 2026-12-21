@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traductor técnico</title>
+<meta name="claude:search" content="Traductor español-inglés especializado en inglés técnico, que adapta la terminología a las áreas y al perfil profesional que elige quien lo usa. Se escribe o pega un texto, o se sube un PDF, un documento Word o una foto, se elige dirección, área y registro, y devuelve la traducción con los términos clave explicados, que puede leer en voz alta con acento estadounidense o británico,, alternativas y un glosario personal editable. Diseño sobrio en blanco y negro con acento amarillo, tipo herramienta de oficina técnica. Similar a un DeepL o Google Translate con glosario terminológico.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#f1f1ee);--mute:light-dark(#5c5c58,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--soft:light-dark(#efefec,#222220);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--accInk:#111110;--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1,h2,h3{font-weight:500;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:22px;margin-bottom:12px}
+h3{font-size:17px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-block:20px 16px}
+header p{margin:0;color:var(--mute);font-size:15px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 12px;font-weight:500;color:var(--mute)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+button:hover{background:var(--soft)}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button.pri:hover{filter:brightness(.95)}
+button:disabled{opacity:.5;cursor:default}
+button.ic{padding:0 12px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input,textarea{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;line-height:1.5}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-block:16px}
+.bar>div{flex:1 1 160px}
+.bar .seg{flex:0 1 auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow-x:auto;max-width:100%}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:16px}
+.chips button{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--line)}
+.pane{padding:16px 0;display:flex;flex-direction:column;gap:10px}
+.pane+.pane{border-left:1px solid var(--line);padding-left:clamp(16px,3vw,32px);background:var(--soft);margin-right:calc(-1*clamp(16px,3vw,32px));padding-right:clamp(16px,3vw,32px)}
+.pane:first-child{padding-right:clamp(16px,3vw,32px)}
+.pane textarea{border:0;padding:0;min-height:260px;font-size:19px;background:transparent}
+.pane textarea:focus-visible{outline:none}
+.out{min-height:260px;font-size:19px;white-space:pre-wrap;overflow-wrap:anywhere}
+.out.empty{color:var(--mute)}
+.lang{font-size:13px;font-weight:600;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row .sp{flex:1}
+.small{font-size:13px;color:var(--mute)}
+.err{color:var(--err)}
+section{padding-block:28px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td b{font-weight:600}
+td button{min-height:36px;font-size:14px;padding:0 10px}
+ul.plain{list-style:none;padding:0;margin:0}
+ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
+.notes p{margin:0 0 8px}
+[hidden]{display:none!important}
+.hist li{cursor:pointer}
+.hist li:hover{background:var(--soft)}
+.hist .src{color:var(--mute);font-size:14px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.hist .tgt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:end;margin-bottom:16px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.up{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px dashed var(--ink);border-radius:6px;margin:0;color:var(--ink);font-size:16px;font-weight:500;cursor:pointer}
+.up:hover{background:var(--soft)}#file:focus-visible+.up{outline:3px solid var(--acc)}
+.pane.drag{outline:3px dashed var(--acc);outline-offset:-3px}
+.files{display:flex;flex-wrap:wrap;gap:8px}
+.files span{display:inline-flex;align-items:center;gap:6px;background:var(--plane);border-radius:6px;padding:4px 4px 4px 10px;font-size:14px}
+.files button{min-height:32px;padding:0 8px;border:0;background:none}
+.files img{width:32px;height:32px;object-fit:cover;border-radius:4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.toast{transition:none}}
+@media(max-width:760px){.panes{grid-template-columns:minmax(0,1fr)}.pane+.pane{border-left:0;border-top:1px solid var(--line);margin-inline:calc(-1*clamp(16px,3vw,32px));padding-inline:clamp(16px,3vw,32px)}.pane:first-child{padding-right:0}.pane textarea,.out{min-height:160px;font-size:17px}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .wide{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Traductor técnico</h1><p>Español ↔ inglés con tu terminología, tus áreas y tu glosario.</p></div>
+  <nav role="tablist">
+    <button role="tab" data-v="traducir" aria-selected="true">Traducir</button>
+    <button role="tab" data-v="glosario" aria-selected="false">Glosario <span id="gCount"></span></button>
+    <button role="tab" data-v="perfil" aria-selected="false">Mi perfil</button>
+    <button role="tab" data-v="historial" aria-selected="false">Historial</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<!-- TRADUCIR -->
+<div class="view" id="v-traducir">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Modo" id="mode">
+      <button data-m="translate" aria-pressed="true">Traducir</button>
+      <button data-m="review" aria-pressed="false">Revisar mi inglés</button>
+      <button data-m="explain" aria-pressed="false">Explicar término</button>
+    </div>
+    <div><label for="dir">Dirección</label>
+      <select id="dir"><option value="auto">Detectar automáticamente</option><option value="es-en">Español → Inglés</option><option value="en-es">Inglés → Español</option></select></div>
+    <div><label for="reg">Registro</label>
+      <select id="reg">
+        <option value="doc">Documentación técnica</option>
+        <option value="email">Email profesional</option>
+        <option value="chat">Chat / Slack con el equipo</option>
+        <option value="code">Comentarios de código y commits</option>
+        <option value="ticket">Ticket / incidencia / issue</option>
+        <option value="spec">Especificación / manual</option>
+        <option value="present">Presentación / reunión</option>
+      </select></div>
+    <div><label for="variant">Variante y acento</label>
+      <select id="variant"><option value="US">Inglés de EE. UU.</option><option value="UK">Inglés británico</option></select></div>
+    <div class="tts" hidden><label for="voice">Voz</label>
+      <select id="voice"><option value="">Mi voz habitual</option><option value="buttery">Cálida</option><option value="airy">Suave</option><option value="glassy">Clara</option><option value="rounded">Grave</option></select></div>
+    <div class="tts" hidden><label for="rate">Velocidad</label>
+      <select id="rate"><option value="0.75">Lenta (para practicar)</option><option value="0.9">Pausada</option><option value="1" selected>Normal</option><option value="1.15">Rápida</option></select></div>
+  </div>
+  <div class="chips" id="areas" aria-label="Áreas técnicas"></div>
+
+  <div class="panes">
+    <div class="pane">
+      <div class="row"><span class="lang" id="srcLang">TEXTO ORIGINAL</span><span class="sp"></span><span class="small" id="cnt">0 / 20000</span></div>
+      <textarea id="src" maxlength="20000" placeholder="Escribe o pega aquí el texto…" aria-label="Texto original"></textarea>
+      <div class="files" id="files" hidden></div>
+      <div class="row">
+        <button class="pri" id="go">Traducir</button>
+        <input type="file" id="file" class="vh" accept=".pdf,.docx,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+        <label class="up" for="file">Subir PDF, Word o foto</label>
+        <button id="clr" class="ic" aria-label="Borrar texto">Borrar</button>
+        <span class="sp"></span><span class="small">Ctrl + Enter</span>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="row"><span class="lang" id="tgtLang">TRADUCCIÓN</span><span class="sp"></span><span class="small" id="status"></span></div>
+      <div class="out empty" id="out" aria-live="polite">La traducción aparecerá aquí, con los términos técnicos ajustados a tus áreas y glosario.</div>
+      <div class="row">
+        <button id="copy" disabled>Copiar</button>
+        <button id="speak" disabled hidden>Escuchar</button>
+        <button id="speakSrc" hidden>Escuchar original</button>
+        <button id="swap" disabled>Usar como original</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid2" id="extra" hidden>
+    <div>
+      <h2>Términos clave</h2>
+      <table class="stack"><thead><tr><th>Original</th><th>Técnico</th><th>Nota</th><th></th></tr></thead><tbody id="terms"></tbody></table>
+    </div>
+    <div>
+      <h2>Alternativas y notas</h2>
+      <ul class="plain" id="alts"></ul>
+      <div class="notes" id="notes"></div>
+    </div>
+  </section>
+</div>
+
+<!-- GLOSARIO -->
+<div class="view" id="v-glosario" hidden>
+  <section>
+    <h2>Tu glosario</h2>
+    <p class="small">Estos términos se aplican siempre en tus traducciones. Puedes añadirlos aquí o desde «Términos clave» tras traducir.</p>
+    <form class="form" id="gForm">
+      <div><label for="gEs">Español</label><input id="gEs" required placeholder="p. ej. puesta en marcha"></div>
+      <div><label for="gEn">Inglés</label><input id="gEn" required placeholder="p. ej. commissioning"></div>
+      <div class="wide"><label for="gNote">Nota (opcional)</label><input id="gNote" placeholder="Contexto o cuándo usarlo"></div>
+      <button class="pri" type="submit">Añadir</button>
+    </form>
+    <div class="row" style="margin-bottom:12px"><div style="flex:1 1 220px"><label for="gSearch">Buscar</label><input id="gSearch" type="search" placeholder="Filtrar términos"></div>
+      <button id="gExport">Copiar como CSV</button><button id="gImportBtn">Importar CSV</button></div>
+    <div id="gImport" hidden style="margin-bottom:16px">
+      <label for="gCsv">Pega líneas «español;inglés;nota»</label>
+      <textarea id="gCsv" rows="5" placeholder="puesta en marcha;commissioning;industrial&#10;despliegue;deployment;"></textarea>
+      <div class="row" style="margin-top:8px"><button class="pri" id="gDoImport">Importar</button><button id="gCancel">Cancelar</button></div>
+    </div>
+    <table class="stack"><thead><tr><th>Español</th><th>Inglés</th><th>Nota</th><th></th></tr></thead><tbody id="gList"></tbody></table>
+    <p class="small" id="gEmpty">Aún no hay términos.</p>
+  </section>
+</div>
+
+<!-- PERFIL -->
+<div class="view" id="v-perfil" hidden>
+  <section class="grid2">
+    <div>
+      <h2>Mi perfil profesional</h2>
+      <p class="small">Cuéntale al traductor a qué te dedicas. Cuanto más concreto, mejor elegirá la terminología.</p>
+      <label for="pRole">Puesto y sector</label>
+      <input id="pRole" placeholder="p. ej. Ingeniero de automatización en planta de alimentación">
+      <div style="height:12px"></div>
+      <label for="pCtx">Contexto, herramientas y estilo</label>
+      <textarea id="pCtx" rows="7" placeholder="p. ej. Trabajo con PLC Siemens, SCADA, MQTT y OPC UA. Escribo informes para clientes en EE. UU. Prefiero frases cortas y voz activa."></textarea>
+      <div style="height:12px"></div>
+      <label for="pAvoid">Evitar o preferir</label>
+      <textarea id="pAvoid" rows="3" placeholder="p. ej. Nunca traducir nombres de productos ni comandos. Usar «setpoint» en vez de «set point»."></textarea>
+      <div class="row" style="margin-top:12px"><button class="pri" id="pSave">Guardar perfil</button><span class="small" id="pState"></span></div>
+    </div>
+    <div>
+      <h2>Áreas técnicas</h2>
+      <p class="small">Marca las que usas a diario; quedarán preseleccionadas en el traductor. Añade las tuyas.</p>
+      <div class="chips" id="pAreas"></div>
+      <div class="row"><div style="flex:1 1 200px"><label for="newArea">Nueva área</label><input id="newArea" placeholder="p. ej. Energía solar"></div><button id="addArea">Añadir</button></div>
+      <p class="small" id="store" style="margin-top:20px"></p>
+    </div>
+  </section>
+</div>
+
+<!-- HISTORIAL -->
+<div class="view" id="v-historial" hidden>
+  <section>
+    <div class="row"><h2 style="margin:0">Historial</h2><span class="sp"></span><button id="hClear">Vaciar historial</button></div>
+    <p class="small">Las últimas 40 traducciones. Pulsa una para recuperarla.</p>
+    <ul class="plain hist" id="hList"></ul>
+  </section>
+</div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div id="confirm" hidden style="position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px">
+  <div style="background:var(--bg);padding:20px;border-radius:8px;max-width:380px;width:100%">
+    <p id="cMsg" style="margin-top:0"></p>
+    <div class="row"><button class="pri" id="cYes">Sí</button><button id="cNo">Cancelar</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEFAULT_AREAS=['Software y desarrollo','Cloud y DevOps','Redes y ciberseguridad','Datos e IA','IoT y automatización industrial','Electricidad y electrónica','Mecánica y mantenimiento','Ingeniería civil y construcción','E-commerce y marketing digital','Finanzas y negocio','Telecomunicaciones','Calidad y normativa (ISO)'];
+const REG={doc:'technical documentation',email:'a professional email',chat:'a casual but precise team chat message (Slack/Teams)',code:'code comments and git commit messages (imperative mood, concise)',ticket:'a bug report / issue ticket',spec:'a formal specification or user manual',present:'a spoken presentation or meeting'};
+
+let S={profile:{role:'',ctx:'',avoid:'',areas:[],custom:[]},gloss:[],hist:[]};
+let sel=new Set(),mode='translate',last=null;
+let db=null,uid=null,sample=null,tts=null;
+
+/* ---------- storage: db per-user, localStorage fallback ---------- */
+const LK='tt.v1';
+const lsLoad=()=>{try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v)S={...S,...v}}catch{}};
+const lsSave=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch{}};
+const base=()=>'data/users/'+uid;
+async function saveProfile(){lsSave();if(db)try{await db.doc(base()+'/profile').set(S.profile)}catch(e){console.warn(e)}}
+async function saveTerm(t){lsSave();if(db)try{await db.doc(base()+'/lists/gloss/'+t.id).set(t)}catch(e){console.warn(e)}}
+async function delTerm(id){lsSave();if(db)try{await db.doc(base()+'/lists/gloss/'+id).delete()}catch(e){console.warn(e)}}
+async function saveHist(h){lsSave();if(db)try{await db.doc(base()+'/lists/hist/'+h.id).set(h)}catch(e){console.warn(e)}}
+async function delHist(id){if(db)try{await db.doc(base()+'/lists/hist/'+id).delete()}catch(e){console.warn(e)}}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- UI helpers ---------- */
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+const ask=m=>new Promise(r=>{$('cMsg').textContent=m;$('confirm').hidden=false;$('cYes').focus();const done=v=>{$('confirm').hidden=true;$('cYes').onclick=$('cNo').onclick=null;r(v)};$('cYes').onclick=()=>done(true);$('cNo').onclick=()=>done(false)});
+const allAreas=()=>[...DEFAULT_AREAS,...S.profile.custom];
+
+function show(v){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
+  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if($('v-'+v))show(v)});
+
+function renderAreas(){
+  $('areas').innerHTML=allAreas().map(a=>`<button aria-pressed="${sel.has(a)}" data-a="${esc(a)}">${esc(a)}</button>`).join('');
+  $('pAreas').innerHTML=allAreas().map(a=>{const c=S.profile.custom.includes(a);return `<button aria-pressed="${S.profile.areas.includes(a)}" data-a="${esc(a)}">${esc(a)}${c?' <span data-x="1" aria-label="Quitar">×</span>':''}</button>`}).join('');
+}
+$('areas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;sel.has(a)?sel.delete(a):sel.add(a);renderAreas()});
+$('pAreas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,p=S.profile;
+  if(e.target.dataset.x){p.custom=p.custom.filter(x=>x!==a);p.areas=p.areas.filter(x=>x!==a);sel.delete(a)}
+  else if(p.areas.includes(a)){p.areas=p.areas.filter(x=>x!==a);sel.delete(a)}else{p.areas.push(a);sel.add(a)}
+  renderAreas();saveProfile()});
+$('addArea').addEventListener('click',()=>{const v=$('newArea').value.trim();if(!v||allAreas().includes(v))return;S.profile.custom.push(v);S.profile.areas.push(v);sel.add(v);$('newArea').value='';renderAreas();saveProfile();toast('Área añadida')});
+
+function renderProfile(){$('pRole').value=S.profile.role||'';$('pCtx').value=S.profile.ctx||'';$('pAvoid').value=S.profile.avoid||''}
+$('pSave').addEventListener('click',()=>{S.profile.role=$('pRole').value.trim();S.profile.ctx=$('pCtx').value.trim();S.profile.avoid=$('pAvoid').value.trim();saveProfile();$('pState').textContent='Guardado';toast('Perfil guardado')});
+
+/* ---------- glossary ---------- */
+function renderGloss(){
+  const q=$('gSearch').value.trim().toLowerCase();
+  const list=[...S.gloss].sort((a,b)=>a.es.localeCompare(b.es,'es')).filter(t=>!q||(t.es+' '+t.en+' '+(t.note||'')).toLowerCase().includes(q));
+  $('gList').innerHTML=list.map(t=>`<tr><td><b>${esc(t.es)}</b></td><td>${esc(t.en)}</td><td>${esc(t.note||'')}</td><td><button data-del="${esc(t.id)}">Quitar</button></td></tr>`).join('');
+  $('gEmpty').hidden=S.gloss.length>0;$('gCount').textContent=S.gloss.length?`(${S.gloss.length})`:'';
+}
+function addTerm(es,en,note){
+  es=es.trim();en=en.trim();if(!es||!en)return false;
+  const ex=S.gloss.find(t=>t.es.toLowerCase()===es.toLowerCase());
+  const t=ex?Object.assign(ex,{en,note:note||ex.note||''}):{id:nid(),es,en,note:note||''};
+  if(!ex)S.gloss.push(t);saveTerm(t);renderGloss();return true;
+}
+$('gForm').addEventListener('submit',e=>{e.preventDefault();if(addTerm($('gEs').value,$('gEn').value,$('gNote').value.trim())){$('gEs').value=$('gEn').value=$('gNote').value='';$('gEs').focus();toast('Término guardado')}});
+$('gSearch').addEventListener('input',renderGloss);
+$('gList').addEventListener('click',async e=>{const id=e.target.dataset.del;if(!id)return;const t=S.gloss.find(x=>x.id===id);if(!t||!await ask(`¿Quitar «${t.es}» del glosario?`))return;S.gloss=S.gloss.filter(x=>x.id!==id);delTerm(id);renderGloss()});
+$('gExport').addEventListener('click',async()=>{const csv=S.gloss.map(t=>[t.es,t.en,t.note||''].map(v=>v.replace(/;/g,',')).join(';')).join('\n');try{await navigator.clipboard.writeText(csv);toast('Glosario copiado')}catch{toast('No se pudo copiar')}});
+$('gImportBtn').addEventListener('click',()=>{$('gImport').hidden=false;$('gCsv').focus()});
+$('gCancel').addEventListener('click',()=>{$('gImport').hidden=true});
+$('gDoImport').addEventListener('click',()=>{let n=0;$('gCsv').value.split('\n').forEach(l=>{const p=l.split(/[;\t]/);if(p.length>=2&&addTerm(p[0],p[1],(p[2]||'').trim()))n++});$('gCsv').value='';$('gImport').hidden=true;toast(n+' términos importados')});
+
+/* ---------- history ---------- */
+function renderHist(){
+  const h=[...S.hist].sort((a,b)=>b.at-a.at);
+  $('hList').innerHTML=h.length?h.map(x=>`<li data-h="${esc(x.id)}"><div class="src">${esc(x.src)}</div><div class="tgt">${esc(x.out)}</div><div class="small">${esc(new Date(x.at).toLocaleString('es'))} · ${esc(x.dir||'')}</div></li>`).join(''):'<li class="small">Sin traducciones todavía.</li>';
+}
+$('hList').addEventListener('click',e=>{const li=e.target.closest('li[data-h]');if(!li)return;const x=S.hist.find(h=>h.id===li.dataset.h);if(!x)return;$('src').value=x.src;upd();if(x.res)showResult(x.res);show('traducir')});
+$('hClear').addEventListener('click',async()=>{if(!S.hist.length||!await ask('¿Vaciar todo el historial?'))return;const ids=S.hist.map(h=>h.id);S.hist=[];lsSave();renderHist();for(const id of ids)await delHist(id)});
+
+/* ---------- translator ---------- */
+const upd=()=>{$('cnt').textContent=$('src').value.length+' / 20000'};
+$('src').addEventListener('input',upd);
+$('clr').addEventListener('click',()=>{$('src').value='';clearImgs();upd();$('src').focus()});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
+  $('mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('go').textContent={translate:'Traducir',review:'Revisar',explain:'Explicar'}[mode];
+  $('src').placeholder={translate:'Escribe o pega aquí el texto…',review:'Pega tu texto en inglés y lo corrijo como lo escribiría un profesional nativo de tu área…',explain:'Escribe un término o frase técnica (en inglés o español)…'}[mode];
+  $('dir').disabled=mode!=='translate'});
+$('src').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
+$('go').addEventListener('click',run);
+
+function buildPrompt(text){
+  const p=S.profile,areas=[...sel];
+  const gl=S.gloss.length?S.gloss.map(t=>`- "${t.es}" ⇄ "${t.en}"${t.note?` (${t.note})`:''}`).join('\n'):'(none)';
+  const variant=$('variant').value==='UK'?'British English':'American English';
+  const prof=`USER PROFILE
+Role/sector: ${p.role||'(not given)'}
+Context, tools and style: ${p.ctx||'(not given)'}
+Preferences / things to avoid: ${p.avoid||'(none)'}
+Technical areas: ${areas.length?areas.join(', '):'general technical'}
+Register / text type: ${REG[$('reg').value]}
+English variant: ${variant}
+
+MANDATORY GLOSSARY (always use these exact equivalents when the concept appears, in either direction):
+${gl}`;
+  const common=`Never translate product names, code, commands, identifiers, file paths, URLs, units or acronyms that are standard in English. Keep formatting, line breaks, lists and placeholders. Notes and explanations for the user are always written in Spanish.`;
+  let task,schema;
+  if(mode==='translate'){
+    const d=$('dir').value;
+    const dirTxt=d==='es-en'?'Translate from Spanish into English.':d==='en-es'?'Translate from English into Spanish (Spain/neutral Spanish, keeping English technical terms only where professionals in the field really use them).':'Detect whether the text is Spanish or English and translate it into the other language.';
+    task=`You are an expert technical translator specialised in the user's fields. ${dirTxt} Use the precise terminology a senior professional in these areas would use, natural for the register. ${common}`;
+    schema=`{"source_lang":"es"|"en","target_lang":"es"|"en","translation":string,"terms":[{"source":string,"target":string,"note":string}],"alternatives":[{"text":string,"when":string}],"notes":[string]}
+- terms: 3-10 key technical terms from the text with their chosen equivalent; note in Spanish explains nuance (≤20 words).
+- alternatives: 0-3 alternative renderings of tricky phrases, "when" says in Spanish when to prefer each.
+- notes: 0-4 short Spanish notes on false friends, ambiguity or assumptions made.`;
+  }else if(mode==='review'){
+    task=`You are a senior technical editor, native ${variant} speaker, expert in the user's fields. The user (a Spanish speaker) wrote the text below in English. Rewrite it so it reads like a native professional in these areas wrote it: correct grammar, idiomatic technical terminology, right register. Keep the meaning. ${common}`;
+    schema=`{"source_lang":"en","target_lang":"en","translation":string (the improved English text),"terms":[{"source":string (user's wording),"target":string (better wording),"note":string (why, in Spanish)}],"alternatives":[{"text":string,"when":string}],"notes":[string]}
+- terms: up to 10 concrete corrections. notes: up to 4 general Spanish tips on recurring mistakes.`;
+  }else{
+    task=`You are a technical English tutor expert in the user's fields. Explain the term or phrase below for a Spanish speaker: its precise meaning in these technical areas, the best equivalent in the other language, and how it is used.`;
+    schema=`{"source_lang":"es"|"en","target_lang":"es"|"en","translation":string (best equivalent in the other language, then a blank line, then a clear Spanish explanation of 2-4 sentences),"terms":[{"source":string,"target":string,"note":string}] (related terms/collocations, up to 6),"alternatives":[{"text":string (an example sentence in English),"when":string (its Spanish translation)}] (2-3 examples),"notes":[string] (false friends or common mistakes, in Spanish)}`;
+  }
+  if(imgs.length){
+    schema=schema.replace('{"source_lang"','{"source_text":string (faithful transcription of all the text visible in the attached image(s), keeping line breaks),"source_lang"');
+    return `${task}\n\n${prof}\n\nThe text to work on is in the ${imgs.length} attached image(s) (photos or scanned pages, in order). First transcribe it exactly, then do the task on that text.${text?`\nExtra text typed by the user, process it too after the image text:\n"""\n${text}\n"""`:''}\n\nReply with ONLY a JSON object of this shape:\n${schema}`;
+  }
+  return `${task}\n\n${prof}\n\nReply with ONLY a JSON object of this shape:\n${schema}\n\nTEXT:\n"""\n${text}\n"""`;
+}
+
+let ctrl=null;
+async function run(){
+  const text=$('src').value.trim();if(!text&&!imgs.length)return $('src').focus();
+  if(!sample){$('status').innerHTML='<span class="err">El traductor no está disponible en esta vista.</span>';return}
+  ctrl?.abort();ctrl=new AbortController();
+  $('go').disabled=true;$('status').innerHTML='<span class="spin"></span>Trabajando…';
+  try{
+    const opts={signal:ctrl.signal,modelTier:'default'};if(imgs.length)opts.images=imgs.map(x=>x.blob);
+    const res=await sample.json(buildPrompt(text),opts);
+    if(!res||typeof res.translation!=='string')throw{message:'Respuesta inesperada'};
+    showResult(res);$('status').textContent='';
+    const srcT=(imgs.length&&typeof res.source_text==='string')?res.source_text:text;
+    if(imgs.length&&srcT){$('src').value=srcT.slice(0,20000);clearImgs();upd()}
+    const h={id:nid(),at:Date.now(),src:srcT.slice(0,2000),out:res.translation.slice(0,2000),dir:{translate:(res.source_lang||'?')+' → '+(res.target_lang||'?'),review:'revisión',explain:'explicación'}[mode],res};
+    S.hist.push(h);S.hist.sort((a,b)=>b.at-a.at);const old=S.hist.splice(40);saveHist(h);old.forEach(o=>delHist(o.id));renderHist();
+  }catch(e){
+    if(e?.name==='AbortError')return;
+    const m=e?.code==='not_granted'?'Necesitas permitir que la página use Claude para traducir.':e?.code==='rate_limited'?'Demasiadas peticiones; espera un momento y vuelve a intentarlo.':'No se pudo completar: '+(e?.message||'error');
+    $('status').innerHTML=`<span class="err">${esc(m)}</span>`;
+  }finally{$('go').disabled=false}
+}
+
+function showResult(r){
+  last=r;
+  const o=$('out');o.classList.remove('empty');o.textContent=r.translation;
+  const L={es:'ESPAÑOL',en:'INGLÉS'};
+  $('srcLang').textContent=L[r.source_lang]||'TEXTO ORIGINAL';
+  $('tgtLang').textContent=mode==='review'?'INGLÉS REVISADO':mode==='explain'?'EXPLICACIÓN':(L[r.target_lang]||'TRADUCCIÓN');
+  $('copy').disabled=$('swap').disabled=false;$('speak').disabled=false;
+  const terms=Array.isArray(r.terms)?r.terms:[];
+  $('terms').innerHTML=terms.map((t,i)=>`<tr><td>${esc(t.source)}</td><td><b>${esc(t.target)}</b></td><td>${esc(t.note)}</td><td><button data-t="${i}">+ Glosario</button> <button class="say" data-say="${i}" ${tts?'':' hidden'}>Pronunciar</button></td></tr>`).join('')||'<tr><td colspan="4" class="small">Sin términos destacados.</td></tr>';
+  const alts=Array.isArray(r.alternatives)?r.alternatives:[];
+  $('alts').innerHTML=alts.map(a=>`<li><b>${esc(a.text)}</b><div class="small">${esc(a.when)}</div></li>`).join('');
+  const notes=Array.isArray(r.notes)?r.notes:[];
+  $('notes').innerHTML=notes.map(n=>`<p>• ${esc(n)}</p>`).join('');
+  $('extra').hidden=!(terms.length||alts.length||notes.length);
+}
+$('terms').addEventListener('click',e=>{const k=e.target.closest('[data-say]')?.dataset.say;if(k!=null&&last){const t=last.terms[+k];const enS=last.source_lang==='en'||mode==='review';say(enS&&mode!=='review'?t.source:t.target,'en',null);return}
+  const i=e.target.dataset.t;if(i==null||!last)return;const t=last.terms[+i];
+  const srcEs=last.source_lang!=='en';const es=srcEs?t.source:t.target,en=srcEs?t.target:t.source;
+  if(addTerm(es,en,t.note||'')){e.target.textContent='Guardado';e.target.disabled=true;toast('Añadido al glosario')}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').textContent);toast('Copiado')}catch{toast('No se pudo copiar')}});
+$('swap').addEventListener('click',()=>{$('src').value=$('out').textContent;upd();$('src').focus()});
+const accent=l=>l==='es'?'es-ES':($('variant').value==='UK'?'en-GB':'en-US');
+let speaker=null;
+async function say(text,lang,btn){
+  if(!tts||!text)return;
+  if(speaker===btn&&btn?.dataset.on){tts.stop();return}
+  speaker=btn;
+  const o={rate:+$('rate').value||1};const v=$('voice').value;if(v)o.voice=v;if(lang)o.language=accent(lang);
+  try{await tts.speak(text.slice(0,2000),o)}catch(e){if(e?.code==='not_granted')document.querySelectorAll('#speak,#speakSrc,.tts,.say').forEach(x=>x.hidden=true);else if(e?.code==='rate_limited')toast('Espera un momento antes de volver a escuchar')}}
+const guessLang=t=>/[ñáéíóú¿¡]|\b(el|la|los|las|de|que|y|en|para|con|una?)\b/i.test(t)?'es':'en';
+$('speak').addEventListener('click',e=>{if(!last)return;
+  const lang=mode==='explain'?undefined:(last.target_lang==='es'?'es':'en');say($('out').textContent,lang,e.currentTarget)});
+$('speakSrc').addEventListener('click',e=>{const t=$('src').value.trim();if(t)say(t,last?.source_lang||guessLang(t),e.currentTarget)});
+$('rate').addEventListener('change',()=>{try{tts?.setRate(+$('rate').value)}catch{}});
+
+/* ---------- files: PDF, Word, images ---------- */
+let imgs=[],imgOk=false;
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
+const loaded={};
+const loadJs=u=>loaded[u]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete loaded[u];ko(new Error('No se pudo cargar la librería de lectura'))};document.head.append(s)});
+async function pdfLib(){await loadJs(CDN+'pdf.js/3.11.174/pdf.worker.min.js');await loadJs(CDN+'pdf.js/3.11.174/pdf.min.js');const l=window.pdfjsLib;l.GlobalWorkerOptions.workerSrc=CDN+'pdf.js/3.11.174/pdf.worker.min.js';return l}
+function renderFiles(){
+  const f=$('files');f.hidden=!imgs.length;
+  f.innerHTML=imgs.map((x,i)=>`<span><img alt="" src="${x.url}">${esc(x.name)}<button data-rm="${i}" aria-label="Quitar ${esc(x.name)}">×</button></span>`).join('');
+}
+function clearImgs(){imgs.forEach(x=>URL.revokeObjectURL(x.url));imgs=[];renderFiles()}
+$('files').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i==null)return;URL.revokeObjectURL(imgs[i].url);imgs.splice(+i,1);renderFiles()});
+function addImg(blob,name){if(imgs.length>=8){toast('Máximo 8 imágenes por traducción');return}imgs.push({blob,name,url:URL.createObjectURL(blob)});renderFiles()}
+async function shrink(file){
+  try{const b=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(b.width,b.height));
+    if(k===1&&file.size<4e6&&/jpe?g|png|webp/.test(file.type))return file;
+    const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(r,'image/jpeg',.88));}catch{return file}
+}
+async function readPdf(file){
+  const lib=await pdfLib();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  const out=[];
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();
+    let line='',txt='',y=null;
+    for(const it of tc.items){if(y!==null&&Math.abs(it.transform[5]-y)>2){txt+=line.trimEnd()+'\n';line=''}line+=it.str;y=it.transform[5];if(it.hasEOL){txt+=line.trimEnd()+'\n';line='';y=null}}
+    out.push((txt+line).trim());$('status').innerHTML=`<span class="spin"></span>Leyendo página ${i} de ${doc.numPages}…`}
+  const text=out.filter(Boolean).join('\n\n');
+  if(text.replace(/\s/g,'').length>20*doc.numPages||text.length>400)return text;
+  if(!imgOk)throw new Error('Este PDF parece escaneado y esta vista no admite imágenes.');
+  const n=Math.min(doc.numPages,8-imgs.length);
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2.2,1800/Math.max(v0.width,v0.height))});
+    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+    addImg(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),`${file.name} · pág. ${i}`)}
+  if(doc.numPages>n)toast(`PDF escaneado: se usan las primeras ${n} páginas`);
+  return '';
+}
+async function readDocx(file){await loadJs(CDN+'mammoth/1.6.0/mammoth.browser.min.js');const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value.replace(/\n{3,}/g,'\n\n').trim()}
+async function handleFiles(list){
+  for(const file of list){
+    const n=file.name.toLowerCase();
+    try{
+      $('status').innerHTML=`<span class="spin"></span>Leyendo ${esc(file.name)}…`;
+      let text='';
+      if(file.type==='application/pdf'||n.endsWith('.pdf'))text=await readPdf(file);
+      else if(n.endsWith('.docx'))text=await readDocx(file);
+      else if(n.endsWith('.doc'))throw new Error('Los .doc antiguos no se pueden leer: guárdalo como .docx o PDF.');
+      else if(file.type.startsWith('image/')){if(!imgOk)throw new Error('Esta vista no admite imágenes.');addImg(await shrink(file),file.name)}
+      else throw new Error('Formato no admitido: usa PDF, .docx o una imagen.');
+      if(text){const cur=$('src').value.trim();let all=(cur?cur+'\n\n':'')+text;
+        if(all.length>20000){all=all.slice(0,20000);toast('Texto recortado a 20.000 caracteres')}
+        $('src').value=all;upd()}
+      $('status').textContent='';
+    }catch(e){$('status').innerHTML=`<span class="err">${esc(e.message||'No se pudo leer el archivo')}</span>`}
+  }
+}
+$('file').addEventListener('change',e=>{handleFiles([...e.target.files]);e.target.value=''});
+{const pane=$('src').closest('.pane');
+ pane.addEventListener('dragover',e=>{e.preventDefault();pane.classList.add('drag')});
+ pane.addEventListener('dragleave',()=>pane.classList.remove('drag'));
+ pane.addEventListener('drop',e=>{e.preventDefault();pane.classList.remove('drag');if(e.dataTransfer.files.length)handleFiles([...e.dataTransfer.files])});
+ $('src').addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/'));if(f.length){e.preventDefault();handleFiles(f)}});}
+
+/* ---------- boot ---------- */
+lsLoad();
+function start(){sel=new Set(S.profile.areas);renderAreas();renderProfile();renderGloss();renderHist();upd();const v=location.hash.slice(1);if($('v-'+v))show(v)}
+start();
+$('store').textContent='Tus datos se guardan en este navegador.';
+
+(async()=>{
+  const c=window.claude;if(!c?.use)return;
+  c.use('sample').then(async s=>{sample=s;if(s)try{imgOk=!!(await s.limits()).images}catch{}if(!s)$('status').innerHTML='<span class="err">Abre la página en Claude para traducir.</span>'});
+  c.use('tts').then(t=>{tts=t;if(t){$('speak').hidden=$('speakSrc').hidden=false;document.querySelectorAll('.tts,.say').forEach(x=>x.hidden=false);
+    const lbl={speak:'Escuchar',speakSrc:'Escuchar original'};
+    t.onState(({state})=>{for(const id in lbl){const b=$(id);if(state==='speaking'&&speaker===b){b.dataset.on=1;b.textContent='Detener'}else{delete b.dataset.on;b.textContent=lbl[id]}}})}});
+  try{
+    const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!d||!u)return;uid=await u.id();if(!uid)return;db=d;
+    const timer=setTimeout(()=>{$('store').textContent='No se pudo cargar tu cuenta; se usa el navegador.'},10000);
+    const [p,g,h]=await Promise.all([db.doc(base()+'/profile').get(),db.collection(base()+'/lists/gloss').get(),db.collection(base()+'/lists/hist').get()]);
+    clearTimeout(timer);
+    const local=JSON.parse(JSON.stringify(S));
+    if(p.exists){const pd=p.data();S.profile={role:'',ctx:'',avoid:'',areas:[],custom:[],...pd,areas:[...(pd.areas||[])],custom:[...(pd.custom||[])]}}
+    else if(!p.metadata?.fromCache&&(local.profile.role||local.profile.ctx||local.profile.areas.length))saveProfile();
+    if(g.docs.length)S.gloss=g.docs.map(x=>({...x.data()}));
+    else if(!g.metadata?.fromCache)local.gloss.forEach(saveTerm);
+    if(h.docs.length)S.hist=h.docs.map(x=>({...x.data()})).sort((a,b)=>b.at-a.at);
+    else if(!h.metadata?.fromCache)local.hist.forEach(saveHist);
+    lsSave();start();
+    $('store').textContent='Tu perfil, glosario e historial se guardan en tu cuenta y solo tú puedes verlos.';
+  }catch(e){console.warn(e)}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#src,#dir,#reg,#variant,#voice,#rate,#gEs,#gEn,#gNote,#gCsv,#pRole,#pCtx,#pAvoid,#newArea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
