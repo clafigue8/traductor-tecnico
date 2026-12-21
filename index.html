@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Traductor técnico</title>
-<meta name="claude:search" content="Traductor español-inglés especializado en inglés técnico, que adapta la terminología a las áreas y al perfil profesional que elige quien lo usa. Se escribe o pega un texto, o se sube un PDF, un documento Word o una foto, se elige dirección, área y registro, y devuelve la traducción con los términos clave explicados, que puede leer en voz alta con acento estadounidense o británico,, alternativas y un glosario personal editable. Fuera de Claude ofrece un modo gratuito con el traductor integrado de Chrome. Diseño sobrio en blanco y negro con acento amarillo, tipo herramienta de oficina técnica. Similar a un DeepL o Google Translate con glosario terminológico.">
+<meta name="claude:search" content="Traductor español-inglés especializado en inglés técnico, que adapta la terminología a las áreas y al perfil profesional que elige quien lo usa. Se escribe o pega un texto, o se sube un PDF, un documento Word o una foto, se elige dirección, área y registro, y devuelve la traducción con los términos clave explicados, que puede leer en voz alta con acento estadounidense o británico,, alternativas y un glosario personal editable. Fuera de Claude ofrece modos gratuitos sin clave (servicio MyMemory o el traductor integrado de Chrome) y lectura de texto de fotos con OCR. Diseño sobrio en blanco y negro con acento amarillo, tipo herramienta de oficina técnica. Similar a un DeepL o Google Translate con glosario terminológico.">
 <script type="application/json" class="claude-artifacts-manifest">{"desktop":{"permissions":[]}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -129,7 +129,7 @@ ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
     <div><label for="variant">Variante y acento</label>
       <select id="variant"><option value="US">Inglés de EE. UU.</option><option value="UK">Inglés británico</option></select></div>
     <div class="sa" hidden><label for="engine">Motor</label>
-      <select id="engine"><option value="free">Gratis (traductor de Chrome)</option><option value="api">Claude (con clave de API)</option></select></div>
+      <select id="engine"><option value="mm">Gratis (servicio MyMemory, funciona en iPhone)</option><option value="free">Gratis (traductor de Chrome de escritorio)</option><option value="api">Claude (con clave de API)</option></select></div>
     <div class="tts" hidden><label for="voice">Voz</label>
       <select id="voice"><option value="">Mi voz habitual</option><option value="buttery">Cálida</option><option value="airy">Suave</option><option value="glassy">Clara</option><option value="rounded">Grave</option></select></div>
     <div class="tts" hidden><label for="rate">Velocidad</label>
@@ -221,8 +221,13 @@ ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
       <div class="row"><div style="flex:1 1 200px"><label for="newArea">Nueva área</label><input id="newArea" placeholder="p. ej. Energía solar"></div><button id="addArea">Añadir</button></div>
       <p class="small" id="store" style="margin-top:20px"></p>
       <div id="keyBox" hidden style="margin-top:28px">
+        <h2>Modo gratuito MyMemory</h2>
+        <p class="small">Traduce sin clave en cualquier navegador, iPhone incluido, con el servicio público MyMemory (mymemory.translated.net). El texto se envía a ese servicio. Límite gratuito: unos 5.000 caracteres al día; si escribes tu email, sube a unos 50.000. El email solo se envía a MyMemory.</p>
+        <label for="mmEmail">Email (opcional)</label>
+        <input id="mmEmail" type="email" autocomplete="email" placeholder="tu@email.com">
+        <div class="row" style="margin-top:12px;margin-bottom:28px"><button id="mmSave">Guardar email</button><span class="small" id="mmState"></span></div>
         <h2>Clave de API de Anthropic (opcional)</h2>
-        <p class="small">Sin clave puedes usar el motor gratuito de Chrome. Con clave, fuera de Claude el traductor usa Claude con tu propia clave de API, que tiene coste (<a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>). Se guarda solo en este navegador y se envía únicamente a api.anthropic.com.</p>
+        <p class="small">Sin clave puedes usar los motores gratuitos. Con clave, fuera de Claude el traductor usa Claude con tu propia clave de API, que tiene coste (<a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>). Se guarda solo en este navegador y se envía únicamente a api.anthropic.com.</p>
         <label for="apiKey">Clave</label>
         <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
         <div class="row" style="margin-top:12px"><button class="pri" id="keySave">Guardar clave</button><button id="keyDel">Borrar clave</button><span class="small" id="keyState"></span></div>
@@ -384,7 +389,7 @@ let engine='claude';
 const trs={};let detector=null;
 async function getTranslator(a,b){
   const k=a+'>'+b;if(trs[k])return trs[k];
-  const av=await Translator.availability({sourceLanguage:a,targetLanguage:b});
+  const av=await Promise.race([Translator.availability({sourceLanguage:a,targetLanguage:b}),new Promise((_,ko)=>setTimeout(()=>ko({message:'El traductor de Chrome no responde. Prueba el motor «Gratis (servicio MyMemory)».'}),15000))]);
   if(av==='unavailable')throw{message:`Chrome no ofrece la traducción ${a} → ${b} en este equipo.`};
   if(av!=='available')$('status').innerHTML='<span class="spin"></span>Descargando el idioma (solo la primera vez)…';
   trs[k]=Translator.create({sourceLanguage:a,targetLanguage:b,monitor(m){m.addEventListener('downloadprogress',e=>{$('status').innerHTML=`<span class="spin"></span>Descargando el idioma… ${Math.round(e.loaded*100)}%`})}});
@@ -396,32 +401,60 @@ async function detectLang(text){
   return guessLang(text);
 }
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const mmEmail=()=>{try{return localStorage.getItem('tt.mmEmail')||''}catch{return ''}};
+const bytes=x=>new TextEncoder().encode(x).length;
+function chunks(p,max=450){
+  if(bytes(p)<=max)return[p];
+  const sent=p.match(/[^.!?;:\n]+[.!?;:]*\s*|\n/g)||[p],out=[];let cur='';
+  for(let x of sent){
+    while(bytes(x)>max){let cut=x.lastIndexOf(' ',Math.floor(max/2));if(cut<1)cut=Math.floor(max/2);if(cur){out.push(cur);cur=''}out.push(x.slice(0,cut));x=x.slice(cut)}
+    if(bytes(cur+x)>max){out.push(cur);cur=x}else cur+=x}
+  if(cur.trim())out.push(cur);return out.filter(x=>x.trim());
+}
+async function mmTranslate(text,a,b,signal){
+  const lines=text.split('\n'),out=[];
+  for(const l of lines)out.push(l.trim()?await mmLine(l,a,b,signal):l);
+  return out.join('\n');
+}
+async function mmLine(text,a,b,signal){
+  const res=[];
+  for(const c of chunks(text)){
+    const u='https://api.mymemory.translated.net/get?q='+encodeURIComponent(c.trim())+'&langpair='+a+'|'+b+(mmEmail()?'&de='+encodeURIComponent(mmEmail()):'');
+    let r;try{r=await fetch(u,{signal})}catch(e){if(e?.name==='AbortError')throw e;throw{message:'No se pudo conectar con MyMemory. Revisa tu conexión.'}}
+    const j=await r.json().catch(()=>({}));const t=j.responseData?.translatedText||'';
+    if(r.status===429||/MYMEMORY WARNING|QUOTA/i.test(t)||j.quotaFinished)throw{message:'Has agotado el límite gratuito diario de MyMemory. Añade tu email en «Mi perfil» para ampliarlo, o inténtalo mañana.'};
+    if(!r.ok||(j.responseStatus&&+j.responseStatus!==200))throw{message:'MyMemory: '+(j.responseDetails||('error '+r.status))};
+    res.push(t);
+  }
+  return res.join(' ');
+}
 async function freeTranslate(text,signal){
-  if(!('Translator' in self))throw{message:'Este navegador no tiene el traductor integrado. Usa Chrome 138 o posterior en un ordenador, o añade una clave de API.'};
-  if(mode!=='translate')throw{message:'«Revisar» y «Explicar» necesitan Claude. En el modo gratuito solo se puede traducir.'};
-  if(imgs.length)throw{message:'En el modo gratuito no se pueden leer fotos ni PDF escaneados.'};
+  if(engine==='free'&&!('Translator' in self))throw{message:'Este navegador no tiene el traductor integrado de Chrome. Elige el motor «Gratis (servicio MyMemory)».'};
+  if(mode!=='translate')throw{message:'«Revisar» y «Explicar» necesitan Claude. En los modos gratuitos solo se puede traducir.'};
+  if(imgs.length)throw{message:'Quita las imágenes: en los modos gratuitos el texto de las fotos se extrae al subirlas.'};
   const d=$('dir').value,src=d==='auto'?await detectLang(text):d.slice(0,2),tgt=src==='es'?'en':'es';
   const applied=[];let t=text;
   const pairs=S.gloss.map(g=>src==='es'?[g.es,g.en,g.note]:[g.en,g.es,g.note]).filter(x=>x[0]&&x[1]).sort((a,b)=>b[0].length-a[0].length);
   for(const [a,b,n] of pairs){const re=new RegExp('(^|[^\\p{L}\\p{N}])('+reEsc(a)+')(?=$|[^\\p{L}\\p{N}])','giu');
     if(re.test(t)){re.lastIndex=0;t=t.replace(re,(m,pre)=>pre+b);applied.push({source:a,target:b,note:n||'De tu glosario'})}}
-  const tr=await getTranslator(src,tgt);
+  const tr=engine==='free'?await getTranslator(src,tgt):{translate:x=>mmTranslate(x,src,tgt,signal)};
   const parts=t.split(/(\n\s*\n)/),out=[];let i=0;const tot=parts.filter(x=>x.trim()).length;
   for(const x of parts){if(signal.aborted)throw new DOMException('','AbortError');
     if(!x.trim()){out.push(x);continue}
     $('status').innerHTML=`<span class="spin"></span>Traduciendo ${++i} de ${tot}…`;out.push(await tr.translate(x))}
   return{source_lang:src,target_lang:tgt,translation:out.join(''),terms:applied,alternatives:[],
-    notes:['Modo gratuito: traducción hecha por Chrome en tu equipo. Aplica tu glosario, pero no tiene en cuenta tu perfil, tus áreas ni el registro.']};
+    notes:[(engine==='free'?'Modo gratuito: traducción hecha por Chrome en tu equipo.':'Modo gratuito: traducción del servicio MyMemory.')+' Aplica tu glosario, pero no tiene en cuenta tu perfil, tus áreas ni el registro.']};
 }
 
 async function run(){
   const text=$('src').value.trim();if(!text&&!imgs.length)return $('src').focus();
-  if(!sample&&engine!=='free'){$('status').innerHTML='<span class="err">El traductor no está disponible en esta vista.</span>';return}
+  const keyless=engine==='free'||engine==='mm';
+  if(!sample&&!keyless){$('status').innerHTML='<span class="err">El traductor no está disponible en esta vista.</span>';return}
   ctrl?.abort();ctrl=new AbortController();
   $('go').disabled=true;$('status').innerHTML='<span class="spin"></span>Trabajando…';
   try{
     const opts={signal:ctrl.signal,modelTier:'default'};if(imgs.length)opts.images=imgs.map(x=>x.blob);
-    const res=engine==='free'?await freeTranslate(text,ctrl.signal):await sample.json(buildPrompt(text),opts);
+    const res=keyless?await freeTranslate(text,ctrl.signal):await sample.json(buildPrompt(text),opts);
     if(!res||typeof res.translation!=='string')throw{message:'Respuesta inesperada'};
     showResult(res);$('status').textContent='';
     const srcT=(imgs.length&&typeof res.source_text==='string')?res.source_text:text;
@@ -489,6 +522,13 @@ async function shrink(file){
     const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(r,'image/jpeg',.88));}catch{return file}
 }
+let isStandalone=false,ocrW=null;
+async function ocr(blob,label){
+  await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  ocrW??=Tesseract.createWorker(['spa','eng'],1,{logger:m=>{if(m.status&&m.progress!=null)$('status').innerHTML=`<span class="spin"></span>${m.status.startsWith('recognizing')?'Leyendo texto de '+esc(label):'Preparando el lector de texto (solo la primera vez)'}… ${Math.round(m.progress*100)}%`}});
+  let w;try{w=await ocrW}catch(e){ocrW=null;throw{message:'No se pudo cargar el lector de texto (OCR).'}}
+  const {data}=await w.recognize(blob);return (data.text||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 async function readPdf(file){
   const lib=await pdfLib();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
   const out=[];
@@ -498,6 +538,12 @@ async function readPdf(file){
     out.push((txt+line).trim());$('status').innerHTML=`<span class="spin"></span>Leyendo página ${i} de ${doc.numPages}…`}
   const text=out.filter(Boolean).join('\n\n');
   if(text.replace(/\s/g,'').length>20*doc.numPages||text.length>400)return text;
+  if(!imgOk&&isStandalone){const n=Math.min(doc.numPages,10),txt=[];
+    for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2.5,2000/Math.max(v0.width,v0.height))});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      txt.push(await ocr(await new Promise(r=>c.toBlob(r,'image/png')),`${file.name} · pág. ${i}`))}
+    if(doc.numPages>n)toast(`PDF escaneado: se leen las primeras ${n} páginas`);
+    return txt.join('\n\n');}
   if(!imgOk)throw new Error('Este PDF parece escaneado y esta vista no admite imágenes.');
   const n=Math.min(doc.numPages,8-imgs.length);
   for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2.2,1800/Math.max(v0.width,v0.height))});
@@ -516,7 +562,10 @@ async function handleFiles(list){
       if(file.type==='application/pdf'||n.endsWith('.pdf'))text=await readPdf(file);
       else if(n.endsWith('.docx'))text=await readDocx(file);
       else if(n.endsWith('.doc'))throw new Error('Los .doc antiguos no se pueden leer: guárdalo como .docx o PDF.');
-      else if(file.type.startsWith('image/')){if(!imgOk)throw new Error('Esta vista no admite imágenes.');addImg(await shrink(file),file.name)}
+      else if(file.type.startsWith('image/')||/\.(heic|heif)$/.test(n)){
+        if(imgOk)addImg(await shrink(file),file.name);
+        else if(isStandalone){text=await ocr(await shrink(file),file.name);if(!text)throw new Error('No se encontró texto en la foto.')}
+        else throw new Error('Esta vista no admite imágenes.')}
       else throw new Error('Formato no admitido: usa PDF, .docx o una imagen.');
       if(text){const cur=$('src').value.trim();let all=(cur?cur+'\n\n':'')+text;
         if(all.length>20000){all=all.slice(0,20000);toast('Texto recortado a 20.000 caracteres')}
@@ -573,15 +622,20 @@ function wireTts(t){tts=t;if(!t)return;$('speak').hidden=$('speakSrc').hidden=fa
   const lbl={speak:'Escuchar',speakSrc:'Escuchar original'};
   t.onState(({state})=>{for(const id in lbl){const b=$(id);if(state==='speaking'&&speaker===b){b.dataset.on=1;b.textContent='Detener'}else{delete b.dataset.on;b.textContent=lbl[id]}}})}
 function setEngine(v){
-  engine=v;$('engine').value=v;imgOk=v!=='free';try{localStorage.setItem('tt.engine',v)}catch{}
-  $('status').innerHTML=v==='api'&&!getKey()?'<span class="err">Añade tu clave de API en «Mi perfil».</span>':v==='free'&&!('Translator' in self)?'<span class="err">Este navegador no tiene traductor integrado: usa Chrome 138+ en ordenador.</span>':v==='free'?'Modo gratuito':'';
+  if(!['mm','free','api'].includes(v))v='mm';
+  engine=v;$('engine').value=v;imgOk=v==='api';try{localStorage.setItem('tt.engine',v)}catch{}
+  $('status').innerHTML=v==='api'&&!getKey()?'<span class="err">Añade tu clave de API en «Mi perfil».</span>':v==='free'&&!('Translator' in self)?'<span class="err">Este navegador no tiene el traductor de Chrome: elige «Gratis (servicio MyMemory)».</span>':v==='api'?'':'Modo gratuito';
 }
 function standalone(){
+  isStandalone=true;
   sample=apiSample;wireTts(webTts());$('voice').closest('div').hidden=true;
   $('keyBox').hidden=false;$('keyState').textContent=getKey()?'Clave guardada':'';
   document.querySelectorAll('.sa').forEach(x=>x.hidden=false);
   let saved='';try{saved=localStorage.getItem('tt.engine')||''}catch{}
-  setEngine(saved||(getKey()?'api':'free'));
+  if(saved==='free'&&!('Translator' in self))saved='';
+  setEngine(saved||(getKey()?'api':'Translator' in self?'free':'mm'));
+  $('mmEmail').value=mmEmail();
+  $('mmSave').addEventListener('click',()=>{try{localStorage.setItem('tt.mmEmail',$('mmEmail').value.trim())}catch{}$('mmState').textContent=$('mmEmail').value.trim()?'Email guardado':'Email borrado'});
   $('engine').addEventListener('change',e=>setEngine(e.target.value));
   $('keySave').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k)return;try{localStorage.setItem(KK,k)}catch{}$('apiKey').value='';$('keyState').textContent='Clave guardada';setEngine('api');toast('Clave guardada en este navegador')});
   $('keyDel').addEventListener('click',()=>{try{localStorage.removeItem(KK)}catch{}$('keyState').textContent='Clave borrada'});
@@ -613,6 +667,6 @@ function standalone(){
 })();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#src,#dir,#reg,#variant,#voice,#rate,#engine,#gEs,#gEn,#gNote,#gCsv,#pRole,#pCtx,#pAvoid,#newArea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#src,#dir,#reg,#variant,#voice,#rate,#engine,#mmEmail,#gEs,#gEn,#gNote,#gCsv,#pRole,#pCtx,#pAvoid,#newArea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

@@ -26,15 +26,29 @@ y guarda los datos en `localStorage`.
 Publicada en GitHub Pages: https://clafigue8.github.io/traductor-tecnico/ (Pages es gratis
 solo con el repositorio público). El motor se elige en el selector «Motor».
 
-- **Modo gratuito (por defecto):** usa el traductor integrado de Chrome (Chrome 138 o
-  posterior, en ordenador). Traduce en tu equipo sin coste y aplica tu glosario, pero no
-  tiene en cuenta el perfil, las áreas ni el registro, y no lee fotos ni PDF escaneados.
-  «Revisar mi inglés» y «Explicar término» no están disponibles en este modo. La primera
-  vez Chrome descarga el paquete de idioma.
-- **Modo Claude (opcional, con coste):** en «Mi perfil» pega tu clave de API de Anthropic
-  (https://console.anthropic.com/settings/keys). Se guarda solo en tu navegador y se envía
-  únicamente a `api.anthropic.com`. Cada traducción consume saldo de tu cuenta de API.
-- **Voz:** usa las voces del navegador o del sistema y elige automáticamente la más natural
-  disponible para inglés de EE. UU., británico o español. Las voces «Natural»/«Online» de
-  Edge y las de Chrome o Safari suenan mejor.
-- Perfil, glosario e historial se guardan en `localStorage` (solo en ese navegador).
+### Sin clave (gratis)
+
+| Función | iPhone / Safari | Chrome de escritorio |
+|---|---|---|
+| Traducir ES↔EN (motor MyMemory) | Sí | Sí |
+| Traducir ES↔EN (traductor de Chrome, en el equipo) | No | Sí (Chrome 138+) |
+| Glosario personal aplicado | Sí | Sí |
+| PDF con texto y Word .docx | Sí | Sí |
+| Fotos y PDF escaneados (OCR con Tesseract.js en el navegador) | Sí | Sí |
+| Voz con acento natural (voces del sistema) | Sí | Sí |
+| Perfil, áreas y registro tenidos en cuenta | No | No |
+| «Revisar mi inglés» y «Explicar término» | No | No |
+| Alternativas y notas de matiz | No | No |
+
+- **MyMemory** (mymemory.translated.net): servicio público sin clave. El texto se envía a
+  ese servicio. Límite de unos 5.000 caracteres al día, o unos 50.000 si indicas un email
+  en «Mi perfil».
+- **OCR**: la primera vez descarga el lector de texto y los idiomas (unos 15 MB).
+
+### Con clave de API de Anthropic (opcional, con coste)
+
+Activa la traducción especializada con Claude (perfil, áreas, registro, revisar, explicar y
+fotos leídas por Claude). La clave se guarda solo en tu navegador y se envía únicamente a
+`api.anthropic.com`.
+
+Perfil, glosario e historial se guardan en `localStorage` (solo en ese navegador).
