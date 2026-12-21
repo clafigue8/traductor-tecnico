@@ -23,9 +23,15 @@ y guarda los datos en `localStorage`.
 
 ## Fuera de Claude (GitHub Pages)
 
-Publicada en GitHub Pages: https://clafigue8.github.io/traductor-tecnico/
+Publicada en GitHub Pages: https://clafigue8.github.io/traductor-tecnico/ (Pages es gratis
+solo con el repositorio público). El motor se elige en el selector «Motor».
 
-- **Traducción:** en «Mi perfil» pega tu clave de API de Anthropic
+- **Modo gratuito (por defecto):** usa el traductor integrado de Chrome (Chrome 138 o
+  posterior, en ordenador). Traduce en tu equipo sin coste y aplica tu glosario, pero no
+  tiene en cuenta el perfil, las áreas ni el registro, y no lee fotos ni PDF escaneados.
+  «Revisar mi inglés» y «Explicar término» no están disponibles en este modo. La primera
+  vez Chrome descarga el paquete de idioma.
+- **Modo Claude (opcional, con coste):** en «Mi perfil» pega tu clave de API de Anthropic
   (https://console.anthropic.com/settings/keys). Se guarda solo en tu navegador y se envía
   únicamente a `api.anthropic.com`. Cada traducción consume saldo de tu cuenta de API.
 - **Voz:** usa las voces del navegador o del sistema y elige automáticamente la más natural

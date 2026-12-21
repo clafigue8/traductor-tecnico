@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Traductor técnico</title>
-<meta name="claude:search" content="Traductor español-inglés especializado en inglés técnico, que adapta la terminología a las áreas y al perfil profesional que elige quien lo usa. Se escribe o pega un texto, o se sube un PDF, un documento Word o una foto, se elige dirección, área y registro, y devuelve la traducción con los términos clave explicados, que puede leer en voz alta con acento estadounidense o británico,, alternativas y un glosario personal editable. Diseño sobrio en blanco y negro con acento amarillo, tipo herramienta de oficina técnica. Similar a un DeepL o Google Translate con glosario terminológico.">
+<meta name="claude:search" content="Traductor español-inglés especializado en inglés técnico, que adapta la terminología a las áreas y al perfil profesional que elige quien lo usa. Se escribe o pega un texto, o se sube un PDF, un documento Word o una foto, se elige dirección, área y registro, y devuelve la traducción con los términos clave explicados, que puede leer en voz alta con acento estadounidense o británico,, alternativas y un glosario personal editable. Fuera de Claude ofrece un modo gratuito con el traductor integrado de Chrome. Diseño sobrio en blanco y negro con acento amarillo, tipo herramienta de oficina técnica. Similar a un DeepL o Google Translate con glosario terminológico.">
 <script type="application/json" class="claude-artifacts-manifest">{"desktop":{"permissions":[]}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -128,6 +128,8 @@ ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
       </select></div>
     <div><label for="variant">Variante y acento</label>
       <select id="variant"><option value="US">Inglés de EE. UU.</option><option value="UK">Inglés británico</option></select></div>
+    <div class="sa" hidden><label for="engine">Motor</label>
+      <select id="engine"><option value="free">Gratis (traductor de Chrome)</option><option value="api">Claude (con clave de API)</option></select></div>
     <div class="tts" hidden><label for="voice">Voz</label>
       <select id="voice"><option value="">Mi voz habitual</option><option value="buttery">Cálida</option><option value="airy">Suave</option><option value="glassy">Clara</option><option value="rounded">Grave</option></select></div>
     <div class="tts" hidden><label for="rate">Velocidad</label>
@@ -219,8 +221,8 @@ ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
       <div class="row"><div style="flex:1 1 200px"><label for="newArea">Nueva área</label><input id="newArea" placeholder="p. ej. Energía solar"></div><button id="addArea">Añadir</button></div>
       <p class="small" id="store" style="margin-top:20px"></p>
       <div id="keyBox" hidden style="margin-top:28px">
-        <h2>Clave de API de Anthropic</h2>
-        <p class="small">Fuera de Claude, el traductor usa tu propia clave de API (<a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>). Se guarda solo en este navegador y se envía únicamente a api.anthropic.com.</p>
+        <h2>Clave de API de Anthropic (opcional)</h2>
+        <p class="small">Sin clave puedes usar el motor gratuito de Chrome. Con clave, fuera de Claude el traductor usa Claude con tu propia clave de API, que tiene coste (<a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>). Se guarda solo en este navegador y se envía únicamente a api.anthropic.com.</p>
         <label for="apiKey">Clave</label>
         <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
         <div class="row" style="margin-top:12px"><button class="pri" id="keySave">Guardar clave</button><button id="keyDel">Borrar clave</button><span class="small" id="keyState"></span></div>
@@ -377,14 +379,49 @@ ${gl}`;
 }
 
 let ctrl=null;
+/* ---------- free engine: Chrome built-in Translator API ---------- */
+let engine='claude';
+const trs={};let detector=null;
+async function getTranslator(a,b){
+  const k=a+'>'+b;if(trs[k])return trs[k];
+  const av=await Translator.availability({sourceLanguage:a,targetLanguage:b});
+  if(av==='unavailable')throw{message:`Chrome no ofrece la traducción ${a} → ${b} en este equipo.`};
+  if(av!=='available')$('status').innerHTML='<span class="spin"></span>Descargando el idioma (solo la primera vez)…';
+  trs[k]=Translator.create({sourceLanguage:a,targetLanguage:b,monitor(m){m.addEventListener('downloadprogress',e=>{$('status').innerHTML=`<span class="spin"></span>Descargando el idioma… ${Math.round(e.loaded*100)}%`})}});
+  try{return await trs[k]}catch(e){delete trs[k];throw{message:'Chrome no pudo preparar el traductor: '+(e?.message||e)}}
+}
+async function detectLang(text){
+  try{if('LanguageDetector' in self){detector??=LanguageDetector.create();const r=(await (await detector).detect(text.slice(0,2000)))||[];
+    const hit=r.find(x=>x.detectedLanguage==='es'||x.detectedLanguage==='en');if(hit)return hit.detectedLanguage}}catch{detector=null}
+  return guessLang(text);
+}
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+async function freeTranslate(text,signal){
+  if(!('Translator' in self))throw{message:'Este navegador no tiene el traductor integrado. Usa Chrome 138 o posterior en un ordenador, o añade una clave de API.'};
+  if(mode!=='translate')throw{message:'«Revisar» y «Explicar» necesitan Claude. En el modo gratuito solo se puede traducir.'};
+  if(imgs.length)throw{message:'En el modo gratuito no se pueden leer fotos ni PDF escaneados.'};
+  const d=$('dir').value,src=d==='auto'?await detectLang(text):d.slice(0,2),tgt=src==='es'?'en':'es';
+  const applied=[];let t=text;
+  const pairs=S.gloss.map(g=>src==='es'?[g.es,g.en,g.note]:[g.en,g.es,g.note]).filter(x=>x[0]&&x[1]).sort((a,b)=>b[0].length-a[0].length);
+  for(const [a,b,n] of pairs){const re=new RegExp('(^|[^\\p{L}\\p{N}])('+reEsc(a)+')(?=$|[^\\p{L}\\p{N}])','giu');
+    if(re.test(t)){re.lastIndex=0;t=t.replace(re,(m,pre)=>pre+b);applied.push({source:a,target:b,note:n||'De tu glosario'})}}
+  const tr=await getTranslator(src,tgt);
+  const parts=t.split(/(\n\s*\n)/),out=[];let i=0;const tot=parts.filter(x=>x.trim()).length;
+  for(const x of parts){if(signal.aborted)throw new DOMException('','AbortError');
+    if(!x.trim()){out.push(x);continue}
+    $('status').innerHTML=`<span class="spin"></span>Traduciendo ${++i} de ${tot}…`;out.push(await tr.translate(x))}
+  return{source_lang:src,target_lang:tgt,translation:out.join(''),terms:applied,alternatives:[],
+    notes:['Modo gratuito: traducción hecha por Chrome en tu equipo. Aplica tu glosario, pero no tiene en cuenta tu perfil, tus áreas ni el registro.']};
+}
+
 async function run(){
   const text=$('src').value.trim();if(!text&&!imgs.length)return $('src').focus();
-  if(!sample){$('status').innerHTML='<span class="err">El traductor no está disponible en esta vista.</span>';return}
+  if(!sample&&engine!=='free'){$('status').innerHTML='<span class="err">El traductor no está disponible en esta vista.</span>';return}
   ctrl?.abort();ctrl=new AbortController();
   $('go').disabled=true;$('status').innerHTML='<span class="spin"></span>Trabajando…';
   try{
     const opts={signal:ctrl.signal,modelTier:'default'};if(imgs.length)opts.images=imgs.map(x=>x.blob);
-    const res=await sample.json(buildPrompt(text),opts);
+    const res=engine==='free'?await freeTranslate(text,ctrl.signal):await sample.json(buildPrompt(text),opts);
     if(!res||typeof res.translation!=='string')throw{message:'Respuesta inesperada'};
     showResult(res);$('status').textContent='';
     const srcT=(imgs.length&&typeof res.source_text==='string')?res.source_text:text;
@@ -535,11 +572,18 @@ function webTts(){
 function wireTts(t){tts=t;if(!t)return;$('speak').hidden=$('speakSrc').hidden=false;document.querySelectorAll('.tts,.say').forEach(x=>x.hidden=false);
   const lbl={speak:'Escuchar',speakSrc:'Escuchar original'};
   t.onState(({state})=>{for(const id in lbl){const b=$(id);if(state==='speaking'&&speaker===b){b.dataset.on=1;b.textContent='Detener'}else{delete b.dataset.on;b.textContent=lbl[id]}}})}
+function setEngine(v){
+  engine=v;$('engine').value=v;imgOk=v!=='free';try{localStorage.setItem('tt.engine',v)}catch{}
+  $('status').innerHTML=v==='api'&&!getKey()?'<span class="err">Añade tu clave de API en «Mi perfil».</span>':v==='free'&&!('Translator' in self)?'<span class="err">Este navegador no tiene traductor integrado: usa Chrome 138+ en ordenador.</span>':v==='free'?'Modo gratuito':'';
+}
 function standalone(){
-  sample=apiSample;imgOk=true;wireTts(webTts());$('voice').closest('div').hidden=true;
+  sample=apiSample;wireTts(webTts());$('voice').closest('div').hidden=true;
   $('keyBox').hidden=false;$('keyState').textContent=getKey()?'Clave guardada':'';
-  if(!getKey())$('status').innerHTML='<span class="err">Añade tu clave de API en «Mi perfil».</span>';
-  $('keySave').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k)return;try{localStorage.setItem(KK,k)}catch{}$('apiKey').value='';$('keyState').textContent='Clave guardada';$('status').textContent='';toast('Clave guardada en este navegador')});
+  document.querySelectorAll('.sa').forEach(x=>x.hidden=false);
+  let saved='';try{saved=localStorage.getItem('tt.engine')||''}catch{}
+  setEngine(saved||(getKey()?'api':'free'));
+  $('engine').addEventListener('change',e=>setEngine(e.target.value));
+  $('keySave').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k)return;try{localStorage.setItem(KK,k)}catch{}$('apiKey').value='';$('keyState').textContent='Clave guardada';setEngine('api');toast('Clave guardada en este navegador')});
   $('keyDel').addEventListener('click',()=>{try{localStorage.removeItem(KK)}catch{}$('keyState').textContent='Clave borrada'});
 }
 
@@ -569,6 +613,6 @@ function standalone(){
 })();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#src,#dir,#reg,#variant,#voice,#rate,#gEs,#gEn,#gNote,#gCsv,#pRole,#pCtx,#pAvoid,#newArea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#src,#dir,#reg,#variant,#voice,#rate,#engine,#gEs,#gEn,#gNote,#gCsv,#pRole,#pCtx,#pAvoid,#newArea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
