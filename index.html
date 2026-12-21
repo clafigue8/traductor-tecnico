@@ -216,6 +216,13 @@ ul.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
       <div class="chips" id="pAreas"></div>
       <div class="row"><div style="flex:1 1 200px"><label for="newArea">Nueva área</label><input id="newArea" placeholder="p. ej. Energía solar"></div><button id="addArea">Añadir</button></div>
       <p class="small" id="store" style="margin-top:20px"></p>
+      <div id="keyBox" hidden style="margin-top:28px">
+        <h2>Clave de API de Anthropic</h2>
+        <p class="small">Fuera de Claude, el traductor usa tu propia clave de API (<a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>). Se guarda solo en este navegador y se envía únicamente a api.anthropic.com.</p>
+        <label for="apiKey">Clave</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+        <div class="row" style="margin-top:12px"><button class="pri" id="keySave">Guardar clave</button><button id="keyDel">Borrar clave</button><span class="small" id="keyState"></span></div>
+      </div>
     </div>
   </section>
 </div>
@@ -492,12 +499,52 @@ function start(){sel=new Set(S.profile.areas);renderAreas();renderProfile();rend
 start();
 $('store').textContent='Tus datos se guardan en este navegador.';
 
+/* ---------- standalone mode (GitHub Pages): own API key + browser voices ---------- */
+const KK='tt.key';
+const getKey=()=>{try{return localStorage.getItem(KK)||''}catch{return ''}};
+const b64=blob=>new Promise((ok,ko)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=ko;f.readAsDataURL(blob)});
+const apiSample={json:async(prompt,o={})=>{
+  const key=getKey();if(!key)throw{message:'Añade tu clave de API en «Mi perfil» para traducir.'};
+  const content=[];for(const im of o.images||[])content.push({type:'image',source:{type:'base64',media_type:im.type||'image/jpeg',data:await b64(im)}});
+  content.push({type:'text',text:prompt});
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content}]})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw{code:res.status===429?'rate_limited':undefined,message:res.status===401?'Clave de API no válida.':(j.error?.message||('HTTP '+res.status))};
+  const t=(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');
+  const m=t.slice(t.indexOf('{'),t.lastIndexOf('}')+1);
+  try{return JSON.parse(m)}catch{throw{message:'Respuesta no válida del modelo'}}
+}};
+function webTts(){
+  const ss=window.speechSynthesis;if(!ss)return null;
+  let cbs=[],cur=null;const emit=state=>cbs.forEach(f=>f({state}));
+  const pick=lang=>{const vs=ss.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));
+    const score=v=>(/natural|neural|premium|enhanced|online/i.test(v.name)?4:0)+(/google|microsoft|siri|samantha|daniel|serena|monica|jorge/i.test(v.name)?2:0)+(v.localService?0:1);
+    return vs.sort((a,b)=>score(b)-score(a))[0]||null};
+  return{
+    speak:(text,o={})=>new Promise((ok,ko)=>{ss.cancel();const u=new SpeechSynthesisUtterance(text);
+      const lang=o.language||'en-US';u.lang=lang;const v=pick(lang)||pick(lang.slice(0,2));if(v)u.voice=v;u.rate=o.rate||1;
+      u.onstart=()=>emit('speaking');u.onend=()=>{emit('idle');ok()};u.onerror=e=>{emit('idle');e.error==='interrupted'||e.error==='canceled'?ok():ko({code:e.error})};cur=u;ss.speak(u)}),
+    stop:()=>{ss.cancel();emit('idle')},
+    setRate:()=>{},
+    onState:f=>{cbs.push(f)}
+  };
+}
+function wireTts(t){tts=t;if(!t)return;$('speak').hidden=$('speakSrc').hidden=false;document.querySelectorAll('.tts,.say').forEach(x=>x.hidden=false);
+  const lbl={speak:'Escuchar',speakSrc:'Escuchar original'};
+  t.onState(({state})=>{for(const id in lbl){const b=$(id);if(state==='speaking'&&speaker===b){b.dataset.on=1;b.textContent='Detener'}else{delete b.dataset.on;b.textContent=lbl[id]}}})}
+function standalone(){
+  sample=apiSample;imgOk=true;wireTts(webTts());$('voice').closest('div').hidden=true;
+  $('keyBox').hidden=false;$('keyState').textContent=getKey()?'Clave guardada':'';
+  if(!getKey())$('status').innerHTML='<span class="err">Añade tu clave de API en «Mi perfil».</span>';
+  $('keySave').addEventListener('click',()=>{const k=$('apiKey').value.trim();if(!k)return;try{localStorage.setItem(KK,k)}catch{}$('apiKey').value='';$('keyState').textContent='Clave guardada';$('status').textContent='';toast('Clave guardada en este navegador')});
+  $('keyDel').addEventListener('click',()=>{try{localStorage.removeItem(KK)}catch{}$('keyState').textContent='Clave borrada'});
+}
+
 (async()=>{
-  const c=window.claude;if(!c?.use)return;
+  const c=window.claude;if(!c?.use)return standalone();
   c.use('sample').then(async s=>{sample=s;if(s)try{imgOk=!!(await s.limits()).images}catch{}if(!s)$('status').innerHTML='<span class="err">Abre la página en Claude para traducir.</span>'});
-  c.use('tts').then(t=>{tts=t;if(t){$('speak').hidden=$('speakSrc').hidden=false;document.querySelectorAll('.tts,.say').forEach(x=>x.hidden=false);
-    const lbl={speak:'Escuchar',speakSrc:'Escuchar original'};
-    t.onState(({state})=>{for(const id in lbl){const b=$(id);if(state==='speaking'&&speaker===b){b.dataset.on=1;b.textContent='Detener'}else{delete b.dataset.on;b.textContent=lbl[id]}}})}});
+  c.use('tts').then(t=>wireTts(t||webTts()));
   try{
     const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
     if(!d||!u)return;uid=await u.id();if(!uid)return;db=d;

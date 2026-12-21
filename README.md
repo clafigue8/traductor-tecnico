@@ -19,4 +19,16 @@ Traductor español ↔ inglés especializado en inglés técnico, en un solo arc
 La página está pensada para ejecutarse como artifact de Claude: usa las capacidades
 `sample` (Claude para traducir y leer imágenes), `tts` (voz), `db` y `user`
 (perfil, glosario e historial privados por persona). Fuera de Claude, la interfaz carga
-y guarda los datos en `localStorage`, pero la traducción no está disponible.
+y guarda los datos en `localStorage`.
+
+## Fuera de Claude (GitHub Pages)
+
+Publicada en GitHub Pages: https://clafigue8.github.io/traductor-tecnico/
+
+- **Traducción:** en «Mi perfil» pega tu clave de API de Anthropic
+  (https://console.anthropic.com/settings/keys). Se guarda solo en tu navegador y se envía
+  únicamente a `api.anthropic.com`. Cada traducción consume saldo de tu cuenta de API.
+- **Voz:** usa las voces del navegador o del sistema y elige automáticamente la más natural
+  disponible para inglés de EE. UU., británico o español. Las voces «Natural»/«Online» de
+  Edge y las de Chrome o Safari suenan mejor.
+- Perfil, glosario e historial se guardan en `localStorage` (solo en ese navegador).
